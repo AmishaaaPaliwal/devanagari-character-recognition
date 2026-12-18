@@ -1,0 +1,6 @@
+data/
+notebooks/
+results/
+.venv/
+__pycache__/
+.git/

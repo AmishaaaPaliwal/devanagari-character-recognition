@@ -7,6 +7,7 @@ then open http://127.0.0.1:5050 in your browser.
 import base64
 import io
 import math
+import os
 import sys
 from pathlib import Path
 
@@ -43,9 +44,13 @@ def test_set():
     global _test
     if _test is None:
         cache = DATA_DIR / "dhcd_cache.npz"
+        demo = Path(__file__).resolve().parent / "demo_samples.npz"   # small file shipped with the repo
         if cache.exists():
             d = np.load(cache)
             _test = (d["Xte"], d["yte"])
+        elif demo.exists():
+            d = np.load(demo)
+            _test = (d["X"], d["y"])
         else:
             _test = (None, None)
     return _test
@@ -86,6 +91,30 @@ def png_data_url(img32: np.ndarray, scale=6) -> str:
     return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
 
 
+def saliency_overlay(x: torch.Tensor, img32: np.ndarray, cls: int, scale=6) -> str:
+    """Gradient saliency: how strongly each input pixel changes the winning class score.
+    Bright = the network is paying attention there. Drawn on top of the 32x32 input."""
+    with torch.enable_grad():
+        xg = x.clone().requires_grad_(True)
+        score = model(xg)[0, cls]
+        (grad,) = torch.autograd.grad(score, xg)
+    g = grad.abs()[0, 0].numpy()
+    g = np.clip(g / (np.percentile(g, 99) + 1e-12), 0, 1)
+    size = 32 * scale
+    g = np.asarray(Image.fromarray((g * 255).astype(np.uint8)).resize((size, size), Image.BICUBIC),
+                   np.float32) / 255
+    base = np.asarray(Image.fromarray(img32).resize((size, size), Image.NEAREST), np.float32) / 255
+    if not DARK_BG:
+        base = 1 - base
+    heat = np.stack([np.clip(g * 2.0, 0, 1), np.clip(g * 2.0 - 0.7, 0, 1),
+                     np.clip(g * 2.0 - 1.6, 0, 1) * 0.5], -1)         # black -> red -> yellow
+    out = np.clip(base[..., None] * 0.55 + heat, 0, 1)
+    im = Image.fromarray((out * 255).astype(np.uint8))
+    buf = io.BytesIO()
+    im.save(buf, format="PNG")
+    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+
+
 @torch.no_grad()
 def classify(img32: np.ndarray, k=5):
     x = pre(torch.from_numpy(img32)[None]).unsqueeze(1)    # (1, 1, 32, 32)
@@ -94,8 +123,10 @@ def classify(img32: np.ndarray, k=5):
     top = np.argsort(p)[::-1][:k]
     return dict(
         top=[dict(glyph=GLYPHS[i], roman=ROMAN[i], prob=float(p[i])) for i in top],
+        probs=[round(float(v), 5) for v in p],
         entropy=H, max_entropy=MAX_ENTROPY, threshold=THRESH, uncertain=H > THRESH,
         model_input=png_data_url(img32),
+        saliency=saliency_overlay(x, img32, int(top[0])),
     )
 
 
@@ -114,7 +145,10 @@ def index():
     m = meta["metrics"]
     return render_template("index.html", model_name=m.get("model", meta["arch"]),
                            test_acc=m.get("test_accuracy"), glyphs=list(zip(GLYPHS, ROMAN)),
-                           has_test=test_set()[0] is not None)
+                           has_test=test_set()[0] is not None,
+                           params=sum(q.numel() for q in model.parameters()),
+                           is_resnet=meta["arch"] == "resnet",
+                           threshold=THRESH, max_entropy=MAX_ENTROPY)
 
 
 @app.route("/predict", methods=["POST"])
@@ -141,4 +175,7 @@ def sample():
 
 
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=5050, debug=False)
+    # Locally: http://127.0.0.1:5050.  On a host (Render, Hugging Face) the PORT variable is set.
+    port = int(os.environ.get("PORT", 5050))
+    host = "0.0.0.0" if "PORT" in os.environ else "127.0.0.1"
+    app.run(host=host, port=port, debug=False)

@@ -6,97 +6,165 @@
 <title>Akshar · Devanagari Handwriting Recogniser</title>
 <style>
   :root{
-    --paper:#f6f1e7; --card:#fffdf8; --ink:#1f1b16; --muted:#6f6659; --line:#e4dccd;
-    --accent:#b4441f; --accent-soft:#f3d9cc; --ok:#2f6f4f; --warn:#a1580b; --warn-soft:#fbe9d2;
+    --paper:#f4eee2; --card:#fffdf8; --ink:#1d1914; --muted:#6c6355; --line:#e4dac8;
+    --accent:#b4441f; --accent-soft:#f4dacd; --gold:#d9a441; --indigo:#2b3a63;
+    --ok:#2f6f4f; --ok-soft:#dcebe2; --warn:#9a5208; --warn-soft:#fbe9d2;
     --deva:"Kohinoor Devanagari","Devanagari Sangam MN","Devanagari MT","Noto Sans Devanagari","Mangal",sans-serif;
   }
   *{box-sizing:border-box}
-  body{margin:0;background:var(--paper);color:var(--ink);
-       font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-  header{max-width:1100px;margin:0 auto;padding:28px 24px 8px;display:flex;align-items:flex-end;
-         justify-content:space-between;gap:16px;flex-wrap:wrap}
-  .brand{display:flex;align-items:baseline;gap:14px}
-  .brand .deva{font-family:var(--deva);font-size:44px;font-weight:600;color:var(--accent);line-height:1}
-  .brand h1{font-size:22px;margin:0;font-weight:650;letter-spacing:-.01em}
-  .brand p{margin:2px 0 0;color:var(--muted);font-size:13.5px}
-  .pill{font-size:12.5px;color:var(--muted);background:var(--card);border:1px solid var(--line);
-        padding:6px 12px;border-radius:999px;white-space:nowrap}
-  .pill b{color:var(--ink)}
-  main{max-width:1100px;margin:0 auto;padding:16px 24px 40px;display:grid;
-       grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
-  @media (max-width:860px){main{grid-template-columns:1fr}}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
-  .card h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 12px;font-weight:600}
+  body{margin:0;color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+       background:
+         radial-gradient(900px 400px at 85% -10%, rgba(217,164,65,.18), transparent 70%),
+         radial-gradient(700px 380px at -5% 0%, rgba(180,68,31,.10), transparent 70%),
+         var(--paper)}
+  .wrap{max-width:1140px;margin:0 auto;padding:0 24px}
+
+  /* header */
+  header{padding:30px 0 6px;display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:16px}
+  .brand .deva{font-family:var(--deva);font-size:56px;font-weight:600;color:var(--accent);line-height:1}
+  .brand h1{font-size:23px;margin:0;font-weight:700;letter-spacing:-.015em}
+  .brand p{margin:3px 0 0;color:var(--muted);font-size:14px;max-width:520px}
+  .stats{display:flex;gap:10px;flex-wrap:wrap}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 14px;min-width:96px}
+  .stat b{display:block;font-size:19px;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+  .stat span{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em}
+  .stat.hl{background:var(--ink);border-color:var(--ink);color:#fff}
+  .stat.hl span{color:#cfc6b6}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;
+        box-shadow:0 1px 0 rgba(255,255,255,.8) inset, 0 8px 24px -16px rgba(60,40,10,.25)}
+  .card h2{font-size:12.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin:0 0 12px;font-weight:650}
+  .card h2 em{font-style:normal;color:var(--accent)}
+  .sub{color:var(--muted);font-size:13px;margin:-6px 0 12px}
+
+  .stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;margin-top:18px}
+  @media (max-width:900px){.stage{grid-template-columns:1fr}}
 
   /* drawing */
-  .pad{position:relative;width:100%;aspect-ratio:1;border-radius:12px;overflow:hidden;
+  .pad{position:relative;width:100%;aspect-ratio:1;border-radius:14px;overflow:hidden;
        border:1px solid var(--line);background:#fff;touch-action:none;cursor:crosshair}
   .pad canvas{position:absolute;inset:0;width:100%;height:100%}
-  .hint{position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#b9b0a2;font-size:13px;pointer-events:none}
-  .controls{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;align-items:center}
-  button,.btn{font:inherit;font-size:14px;border-radius:10px;padding:9px 14px;cursor:pointer;
-       border:1px solid var(--line);background:#fff;color:var(--ink)}
-  button:hover,.btn:hover{border-color:#cfc5b4}
+  .hint{position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#b3a998;font-size:13px;pointer-events:none}
+  .controls{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;align-items:center}
+  button,.btn{font:inherit;font-size:13.5px;border-radius:10px;padding:8px 13px;cursor:pointer;
+       border:1px solid var(--line);background:#fff;color:var(--ink);transition:border-color .15s, transform .05s}
+  button:hover,.btn:hover{border-color:#c9bca5} button:active{transform:translateY(1px)}
   button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
-  button.primary:hover{background:#000}
+  button.ghost{background:var(--accent-soft);border-color:#ecc3b1;color:#7d2d12}
   .slider{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;margin-left:auto}
-  input[type=range]{accent-color:var(--accent);width:90px}
+  input[type=range]{accent-color:var(--accent);width:84px}
   input[type=file]{display:none}
+  .tip{margin-top:12px;font-size:12.5px;color:var(--muted)}
+  .tip b{color:var(--ink)}
 
-  /* results */
-  .hero{display:flex;align-items:center;gap:20px;min-height:140px}
-  .big{font-family:var(--deva);font-size:110px;line-height:1;min-width:130px;text-align:center}
-  .big.empty{color:#d9d0c1}
+  /* prediction */
+  .hero{display:flex;align-items:center;gap:20px;min-height:132px}
+  .big{font-family:var(--deva);font-size:112px;line-height:1.05;min-width:136px;text-align:center}
+  .big.empty{color:#d9cfbd}
+  .big.pop{animation:pop .35s ease}
+  @keyframes pop{0%{transform:scale(.86);opacity:.4}100%{transform:scale(1);opacity:1}}
   .hero .meta{flex:1}
-  .hero .roman{font-size:22px;font-weight:650}
-  .hero .conf{color:var(--muted)}
-  .truth{margin-top:6px;font-size:13.5px}
+  .roman{font-size:24px;font-weight:700;letter-spacing:-.01em}
+  .conf{color:var(--muted)}
+  .verdict{display:inline-block;margin-top:8px;font-size:12.5px;font-weight:650;padding:4px 10px;border-radius:99px;
+           background:#efe8d9;color:var(--muted)}
+  .verdict.ok{background:var(--ok-soft);color:var(--ok)}
+  .verdict.warn{background:var(--warn-soft);color:var(--warn)}
+  .truth{margin-top:8px;font-size:13.5px}
   .truth.right{color:var(--ok)} .truth.wrong{color:var(--accent)}
-  .banner{display:none;margin:14px 0 4px;padding:10px 12px;border-radius:10px;background:var(--warn-soft);
-          color:var(--warn);font-size:13.5px;border:1px solid #f1d3ad}
-  .banner.show{display:block}
   .error{color:var(--accent);font-size:13.5px;min-height:20px;margin-top:6px}
-  .bars{margin-top:14px;display:grid;gap:8px}
-  .bar{display:grid;grid-template-columns:42px 70px 1fr 52px;align-items:center;gap:10px;font-size:13.5px}
-  .bar .g{font-family:var(--deva);font-size:24px;text-align:center}
+  .bars{margin-top:8px;display:grid;gap:7px}
+  .bar{display:grid;grid-template-columns:40px 64px 1fr 54px;align-items:center;gap:10px;font-size:13.5px}
+  .bar .g{font-family:var(--deva);font-size:23px;text-align:center}
   .bar .r{color:var(--muted)}
-  .track{height:10px;background:#f0e9dc;border-radius:99px;overflow:hidden}
-  .fill{height:100%;background:var(--accent);border-radius:99px;width:0;transition:width .35s ease}
-  .bar:not(:first-child) .fill{background:#d2a493}
+  .track{height:10px;background:#f0e8d8;border-radius:99px;overflow:hidden}
+  .fill{height:100%;background:var(--accent);border-radius:99px;width:0;transition:width .4s ease}
+  .bar:not(:first-child) .fill{background:#d6a998}
   .bar .p{text-align:right;font-variant-numeric:tabular-nums}
-
-  .row{display:grid;grid-template-columns:auto 1fr;gap:18px;margin-top:20px;align-items:start}
-  .seen img{width:96px;height:96px;image-rendering:pixelated;border-radius:8px;border:1px solid var(--line);background:#000;display:block}
-  .seen .cap,.ent .cap{font-size:12.5px;color:var(--muted);margin-top:6px;max-width:150px}
+  .meterbox{margin-top:18px}
+  .meterbox .cap{font-size:12.5px;color:var(--muted)}
   .meter{position:relative;height:12px;border-radius:99px;
-         background:linear-gradient(90deg,#cfe3d6,#f3e3c3 50%,#f0c6b5);margin-top:8px}
-  .needle{position:absolute;top:-4px;width:4px;height:20px;background:var(--ink);border-radius:2px;left:0;transition:left .35s ease}
+         background:linear-gradient(90deg,#cfe3d6,#f3e3c3 50%,#f0c6b5);margin-top:26px}
+  .needle{position:absolute;top:-4px;width:4px;height:20px;background:var(--ink);border-radius:2px;left:0;transition:left .4s ease}
   .thr{position:absolute;top:-6px;height:24px;border-left:2px dashed var(--warn)}
-  .ent .val{font-size:13.5px;margin-top:6px}
+  .thr::after{content:"abstain";position:absolute;top:-15px;left:-20px;font-size:10.5px;color:var(--warn)}
+  .entval{font-size:13px;margin-top:8px;color:var(--muted)}
 
-  .ref{grid-column:1/-1}
-  .glyphs{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px}
-  .glyphs > div{text-align:center;border:1px solid var(--line);border-radius:10px;padding:6px 2px;background:#fff}
-  .glyphs .g{font-family:var(--deva);font-size:26px;line-height:1.2}
+  /* pipeline */
+  .pipe{margin-top:20px}
+  .steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:26px;align-items:stretch}
+  @media (max-width:1000px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media (max-width:520px){.steps{grid-template-columns:1fr}}
+  .step{position:relative;border:1px solid var(--line);border-radius:14px;padding:12px;background:#fffaf0;
+        display:flex;flex-direction:column;gap:8px;min-height:216px}
+  .step:not(:last-child)::after{content:"→";position:absolute;right:-22px;top:50%;transform:translateY(-50%);
+        color:var(--accent);font-size:20px;font-weight:700}
+  @media (max-width:1000px){.step:not(:last-child)::after{display:none}}
+  .step .n{font-size:11px;font-weight:700;color:var(--accent);letter-spacing:.08em}
+  .step .t{font-weight:700;font-size:14px;margin-top:-4px}
+  .step .d{font-size:12px;color:var(--muted);line-height:1.4;margin-top:auto}
+  .vis{flex:1;display:flex;align-items:center;justify-content:center;min-height:96px}
+  .vis canvas,.vis img{width:96px;height:96px;border-radius:8px;border:1px solid var(--line);background:#000;display:block}
+  .vis canvas{background:#fff}
+  .vis img.px{image-rendering:pixelated}
+  .vis svg{width:100%;height:auto;max-height:104px}
+  .dec{text-align:center}
+  .dec .gl{font-family:var(--deva);font-size:50px;line-height:1.1}
+  .dec .hv{font-size:12px;color:var(--muted)}
+
+  /* insight cards */
+  .trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:20px}
+  @media (max-width:980px){.trio{grid-template-columns:1fr}}
+  .ladder{display:grid;gap:7px}
+  .rung{display:grid;grid-template-columns:120px 1fr 58px;align-items:center;gap:8px;font-size:12.5px}
+  .rung .tr{height:9px;background:#f0e8d8;border-radius:99px;overflow:hidden}
+  .rung .fl{height:100%;border-radius:99px;background:#c9bda6}
+  .rung.deep .fl{background:var(--indigo)}
+  .rung.cur .fl{background:var(--accent)} .rung.cur{font-weight:700}
+  .rung .v{text-align:right;font-variant-numeric:tabular-nums}
+  .note{font-size:12px;color:var(--muted);margin-top:10px}
+  table.ab{width:100%;border-collapse:collapse;font-size:13px}
+  table.ab td,table.ab th{padding:6px 4px;border-bottom:1px solid #f0e8d8;text-align:left}
+  table.ab th{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+  table.ab td:last-child,table.ab th:last-child{text-align:right;font-variant-numeric:tabular-nums}
+  ul.lim{margin:0;padding-left:18px;font-size:13px;display:grid;gap:7px}
+  ul.lim b{color:var(--ink)}
+
+  /* class grid */
+  .ref{margin-top:20px}
+  .glyphs{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:6px}
+  .glyphs > div{text-align:center;border:1px solid var(--line);border-radius:10px;padding:6px 2px;background:#fff;
+        transition:background .3s, outline-color .3s;outline:2px solid transparent}
+  .glyphs > div.top{outline-color:var(--accent)}
+  .glyphs .g{font-family:var(--deva);font-size:25px;line-height:1.2}
   .glyphs .r{font-size:11px;color:var(--muted)}
-  footer{max-width:1100px;margin:0 auto;padding:0 24px 30px;color:var(--muted);font-size:12.5px}
+  .legend{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-top:12px}
+  .legend i{display:inline-block;width:90px;height:8px;border-radius:99px;background:linear-gradient(90deg,#fff,rgba(180,68,31,.85));border:1px solid var(--line)}
+  .spacer{height:34px}
 </style>
 </head>
 <body>
+<div class="wrap">
 <header>
   <div class="brand">
     <span class="deva">अक्षर</span>
     <div>
       <h1>Devanagari Handwriting Recogniser</h1>
-      <p>Draw one character (36 consonants or 10 digits) and the network reads it.</p>
+      <p>Draw one character. A {{ (params/1000)|round|int }}k-parameter network reads it, shows where it looked, and says so when it isn't sure.</p>
     </div>
   </div>
-  <span class="pill">Model: <b>{{ model_name }}</b>{% if test_acc %} · test accuracy <b>{{ "%.2f"|format(test_acc*100) }}%</b>{% endif %}</span>
+  <div class="stats">
+    <div class="stat hl"><b>{% if test_acc %}{{ "%.2f"|format(test_acc*100) }}%{% else %}—{% endif %}</b><span>Test accuracy</span></div>
+    <div class="stat"><b>{{ model_name }}</b><span>Model</span></div>
+    <div class="stat"><b>{{ (params/1000)|round|int }}k</b><span>Parameters</span></div>
+    <div class="stat"><b>46</b><span>Classes</span></div>
+  </div>
 </header>
 
-<main>
+<div class="stage">
   <section class="card">
-    <h2>Draw here</h2>
+    <h2>1 · Draw <em>here</em></h2>
     <div class="pad" id="pad">
       <canvas id="guide"></canvas>
       <canvas id="draw"></canvas>
@@ -107,59 +175,147 @@
       <label class="btn" for="file">Upload image</label>
       <input type="file" id="file" accept="image/*">
       {% if has_test %}<button id="sample">Random test image</button>{% endif %}
+      <button class="ghost" id="scribble" title="Draw random lines and watch the model refuse to guess">Try a scribble</button>
       <span class="slider">Pen <input type="range" id="size" min="10" max="40" value="22"></span>
     </div>
+    <div class="tip"><b>Try to break it:</b> scribble, draw a Latin letter, or write a very thin character. A good classifier knows what it doesn't know.</div>
   </section>
 
   <section class="card">
-    <h2>Prediction</h2>
+    <h2>2 · Prediction</h2>
     <div class="hero">
       <div class="big empty" id="big">?</div>
       <div class="meta">
         <div class="roman" id="roman">Waiting for a character</div>
         <div class="conf" id="conf">The prediction updates when you lift the pen.</div>
+        <span class="verdict" id="verdict" style="display:none"></span>
         <div class="truth" id="truth"></div>
       </div>
     </div>
-    <div class="banner" id="banner">⚠️ <b>Not sure.</b> The model's uncertainty (entropy) is above its threshold, so it would pass this one to a human instead of guessing.</div>
     <div class="error" id="error"></div>
     <div class="bars" id="bars"></div>
-    <div class="row">
-      <div class="seen">
-        <img id="seen" alt="model input" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">
-        <div class="cap">What the network sees: 32×32 pixels, cropped and centred like the training data</div>
-      </div>
-      <div class="ent">
-        <div class="cap" style="max-width:none">Uncertainty: predictive entropy H = −Σ p·ln p</div>
-        <div class="meter" id="meter"><div class="thr" id="thr"></div><div class="needle" id="needle"></div></div>
-        <div class="val" id="entval">—</div>
-      </div>
+    <div class="meterbox">
+      <div class="cap">Uncertainty: predictive entropy <b>H = −Σ pₖ ln pₖ</b>. Low = one clear answer, high = probability spread over many classes.</div>
+      <div class="meter" id="meter"><div class="thr" id="thr"></div><div class="needle" id="needle"></div></div>
+      <div class="entval" id="entval">—</div>
     </div>
+  </section>
+</div>
+
+<section class="card pipe">
+  <h2>How it works · live for your drawing</h2>
+  <div class="steps">
+    <div class="step">
+      <div class="n">STEP 1</div><div class="t">Your drawing</div>
+      <div class="vis"><canvas id="thumb" width="96" height="96"></canvas></div>
+      <div class="d">Any size, any pen thickness.</div>
+    </div>
+    <div class="step">
+      <div class="n">STEP 2</div><div class="t">Crop &amp; centre</div>
+      <div class="vis"><img class="px" id="seen" alt="model input" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></div>
+      <div class="d">32×32, white on black, centred like the training data.</div>
+    </div>
+    <div class="step">
+      <div class="n">STEP 3</div><div class="t">{{ model_name }}</div>
+      <div class="vis">
+        {% if is_resnet %}
+        <svg viewBox="0 0 200 104" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,Segoe UI,sans-serif" font-size="8.5">
+          <defs><marker id="ah" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#b4441f"/></marker></defs>
+          <rect x="2" y="38" width="26" height="28" rx="4" fill="#e9dfcb"/><text x="15" y="55" text-anchor="middle">stem</text>
+          <g fill="#2b3a63"><rect x="38" y="30" width="38" height="44" rx="5"/><rect x="82" y="30" width="38" height="44" rx="5"/><rect x="126" y="30" width="38" height="44" rx="5"/></g>
+          <g fill="#fff" text-anchor="middle"><text x="57" y="49">3 blocks</text><text x="57" y="60">16 ch</text><text x="101" y="49">3 blocks</text><text x="101" y="60">32 ch</text><text x="145" y="49">3 blocks</text><text x="145" y="60">64 ch</text></g>
+          <rect x="172" y="38" width="26" height="28" rx="4" fill="#e9dfcb"/><text x="185" y="49" text-anchor="middle">pool</text><text x="185" y="60" text-anchor="middle">+ FC</text>
+          <g stroke="#b4441f" stroke-width="1.4" fill="none" stroke-dasharray="3 2" marker-end="url(#ah)">
+            <path d="M40,28 Q57,8 74,28"/><path d="M84,28 Q101,8 118,28"/><path d="M128,28 Q145,8 162,28"/></g>
+          <text x="100" y="94" text-anchor="middle" fill="#b4441f">skip connection: output = x + F(x)</text>
+        </svg>
+        {% else %}
+        <div class="dec"><div class="hv">convolution → batch norm → ReLU → … → 46 logits</div></div>
+        {% endif %}
+      </div>
+      <div class="d">{{ (params/1000)|round|int }}k parameters. Batch norm keeps signals stable; skips keep gradients alive.</div>
+    </div>
+    <div class="step">
+      <div class="n">STEP 4</div><div class="t">Where it looked</div>
+      <div class="vis"><img id="sal" alt="saliency" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></div>
+      <div class="d">Gradient saliency: pixels that change the winning score most glow.</div>
+    </div>
+    <div class="step">
+      <div class="n">STEP 5</div><div class="t">Decision</div>
+      <div class="vis"><div class="dec"><div class="gl" id="dglyph">·</div><div class="hv" id="dnote">softmax → entropy</div></div></div>
+      <div class="d">Answer if entropy is below the threshold, otherwise abstain.</div>
+    </div>
+  </div>
+</section>
+
+<div class="trio">
+  <section class="card">
+    <h2>Model ladder · test accuracy</h2>
+    <p class="sub">Each rung adds one idea from the course.</p>
+    <div class="ladder" id="ladder"></div>
+    <div class="note">Bars start at 50% to make the gaps visible. Highlighted bar = the model running this demo.</div>
   </section>
 
-  <section class="card ref">
-    <h2>The 46 classes</h2>
-    <div class="glyphs">
-      {% for g, r in glyphs %}<div><div class="g">{{ g }}</div><div class="r">{{ r }}</div></div>{% endfor %}
-    </div>
+  <section class="card">
+    <h2>Why abstaining helps</h2>
+    <p class="sub">Accuracy on the test set when the model may decline its most uncertain images.</p>
+    <table class="ab">
+      <tr><th>Images answered</th><th>Accuracy</th></tr>
+      <tr><td>100%</td><td>99.62%</td></tr>
+      <tr><td>95%</td><td>99.96%</td></tr>
+      <tr><td>90%</td><td>99.98%</td></tr>
+      <tr><td>75%</td><td>100%</td></tr>
+    </table>
+    <div class="note">Entropy ranks the images; the 5% it is least sure about contain most of the errors. This is how a classifier decides when to hand over to a human.</div>
   </section>
-</main>
-<footer>Deep Learning course project · trained on the Devanagari Handwritten Character Dataset (UCI) · runs locally on your computer</footer>
+
+  <section class="card">
+    <h2>Honest limits</h2>
+    <ul class="lim">
+      <li><b>Distribution shift.</b> Trained on scanned pages; mouse and finger drawings look different, so expect lower accuracy than the headline number. The abstain threshold here is relaxed to {{ "%.1f"|format(threshold) }} nats for the same reason.</li>
+      <li><b>Look-alike classes.</b> The weakest classes are <i>va</i>, <i>ba</i>, <i>gha</i> and <i>dha</i>; <i>ba</i> attracts the most errors.</li>
+      <li><b>Closed world.</b> It knows 46 classes only. A Latin letter still gets a Devanagari answer, unless entropy flags it.</li>
+    </ul>
+  </section>
+</div>
+
+<section class="card ref">
+  <h2>The 46 classes · softmax probability for your drawing</h2>
+  <div class="glyphs" id="glyphs">
+    {% for g, r in glyphs %}<div data-i="{{ loop.index0 }}"><div class="g">{{ g }}</div><div class="r">{{ r }}</div></div>{% endfor %}
+  </div>
+  <div class="legend"><i></i> darker = more probability. A confident answer lights one cell; an unsure one spreads out.</div>
+</section>
+<div class="spacer"></div>
+</div>
 
 <script>
 const pad = document.getElementById('pad');
 const draw = document.getElementById('draw'), guide = document.getElementById('guide');
 const ctx = draw.getContext('2d'), gctx = guide.getContext('2d');
 const $ = id => document.getElementById(id);
+const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 let drawing = false, last = null, timer = null, hasInk = false;
 
+/* ---- static ladder (verified test-set results) ---- */
+const LADDER = [
+  ['Least squares', 56.9, false], ['Naive Bayes', 68.2, false], ['Logistic reg.', 73.4, false],
+  ['MLP', 95.58, true], ['Plain CNN', 98.89, true], ['Regularised CNN', 99.21, true], ['ResNet-20', 99.62, true]];
+const CUR = '{{ model_name }}'.toLowerCase();
+$('ladder').innerHTML = LADDER.map(([n, v, deep]) => {
+  const cur = n === 'ResNet-20' && CUR.includes('resnet');
+  const w = Math.max(2, (v - 50) / 50 * 100);
+  return `<div class="rung ${deep ? 'deep' : ''} ${cur ? 'cur' : ''}"><span>${n}</span>
+    <div class="tr"><div class="fl" style="width:${w}%"></div></div><span class="v">${v}%</span></div>`;
+}).join('');
+
+/* ---- drawing pad ---- */
 function resize() {
   const r = pad.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
   for (const c of [draw, guide]) { c.width = r.width * dpr; c.height = r.height * dpr; }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); gctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  // guide lines (separate canvas: never sent to the model)
   gctx.clearRect(0, 0, r.width, r.height);
-  gctx.strokeStyle = '#efe7da'; gctx.lineWidth = 1; gctx.setLineDash([6, 6]);
+  gctx.strokeStyle = '#ece3d3'; gctx.lineWidth = 1; gctx.setLineDash([6, 6]);
   for (const f of [0.28, 0.82]) { gctx.beginPath(); gctx.moveTo(16, r.height*f); gctx.lineTo(r.width-16, r.height*f); gctx.stroke(); }
   clearPad();
 }
@@ -171,7 +327,7 @@ function clearPad() {
 function pos(e) { const r = draw.getBoundingClientRect(); return {x: e.clientX - r.left, y: e.clientY - r.top}; }
 function stroke(a, b) {
   const w = +$('size').value * pad.getBoundingClientRect().width / 420;
-  ctx.strokeStyle = '#1f1b16'; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#1d1914'; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
 }
 draw.addEventListener('pointerdown', e => {
@@ -184,16 +340,37 @@ const end = () => { if (!drawing) return; drawing = false; clearTimeout(timer); 
 draw.addEventListener('pointerup', end); draw.addEventListener('pointerleave', end);
 
 $('clear').onclick = () => { clearPad(); resetResult(); };
-window.addEventListener('resize', resize);
+let lastW = 0;
+window.addEventListener('resize', () => {           // ignore height-only changes (mobile address bar)
+  const w = Math.round(pad.getBoundingClientRect().width);
+  if (w !== lastW) { lastW = w; resize(); resetResult(); }
+});
 
-function predictCanvas() { if (hasInk) send(draw.toDataURL('image/png')); }
+$('scribble').onclick = () => {
+  clearPad(); resetResult(); $('hint').style.display = 'none'; hasInk = true;
+  const r = pad.getBoundingClientRect();
+  let p = {x: r.width*(.2+Math.random()*.6), y: r.height*(.2+Math.random()*.6)};
+  for (let i = 0; i < 14; i++) {
+    const q = {x: r.width*(.12+Math.random()*.76), y: r.height*(.12+Math.random()*.76)};
+    stroke(p, q); p = q;
+  }
+  predictCanvas();
+};
+
+function predictCanvas() {
+  if (!hasInk) return;
+  const t = $('thumb').getContext('2d'); t.fillStyle = '#fff'; t.fillRect(0, 0, 96, 96);
+  t.drawImage(draw, 0, 0, 96, 96);
+  send(draw.toDataURL('image/png'));
+}
 $('file').onchange = e => {
   const f = e.target.files[0]; if (!f) return;
   const rd = new FileReader();
-  rd.onload = () => { clearPad(); $('hint').style.display = 'none';
+  rd.onload = () => { clearPad(); $('hint').style.display = 'none'; hasInk = true;
     const img = new Image(); img.onload = () => {
       const r = pad.getBoundingClientRect(), s = Math.min(r.width / img.width, r.height / img.height);
       ctx.drawImage(img, (r.width - img.width*s)/2, (r.height - img.height*s)/2, img.width*s, img.height*s);
+      const t = $('thumb').getContext('2d'); t.fillStyle = '#fff'; t.fillRect(0, 0, 96, 96); t.drawImage(draw, 0, 0, 96, 96);
     }; img.src = rd.result; send(rd.result); };
   rd.readAsDataURL(f); e.target.value = '';
 };
@@ -201,6 +378,9 @@ if ($('sample')) $('sample').onclick = async () => {
   clearPad(); $('hint').style.display = 'none';
   const res = await fetch('/sample'); const d = await res.json();
   if (!res.ok) return showError(d.error);
+  const t = $('thumb').getContext('2d'); const im = new Image();
+  im.onload = () => { t.imageSmoothingEnabled = false; t.drawImage(im, 0, 0, 96, 96); };
+  im.src = d.model_input;
   show(d);
   const ok = d.top[0].roman === d.true_roman;
   $('truth').className = 'truth ' + (ok ? 'right' : 'wrong');
@@ -217,32 +397,52 @@ async function send(dataUrl) {
   } catch (err) { showError('Could not reach the server. Is app.py still running?'); }
 }
 function showError(msg) { $('error').textContent = msg; }
+function shadeGrid(probs, topIdx) {
+  document.querySelectorAll('#glyphs > div').forEach(el => {
+    const i = +el.dataset.i, p = probs ? probs[i] : 0;
+    el.style.background = p > 0.002 ? `rgba(180,68,31,${Math.min(.85, Math.sqrt(p) * .9).toFixed(2)})` : '#fff';
+    el.style.color = p > 0.5 ? '#fff' : '';
+    el.classList.toggle('top', i === topIdx);
+    el.title = probs ? `${(p*100).toFixed(1)}%` : '';
+  });
+}
 function resetResult() {
   $('big').textContent = '?'; $('big').classList.add('empty');
   $('roman').textContent = 'Waiting for a character';
   $('conf').textContent = 'The prediction updates when you lift the pen.';
+  $('verdict').style.display = 'none';
   $('bars').innerHTML = ''; $('truth').textContent = ''; $('error').textContent = '';
-  $('banner').classList.remove('show'); $('entval').textContent = '—'; $('needle').style.left = '0';
-  $('seen').src = 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
+  $('entval').textContent = '—'; $('needle').style.left = '0';
+  $('seen').src = BLANK; $('sal').src = BLANK;
+  $('dglyph').textContent = '·'; $('dnote').textContent = 'softmax → entropy';
+  const t = $('thumb').getContext('2d'); t.fillStyle = '#fff'; t.fillRect(0, 0, 96, 96);
+  shadeGrid(null, -1);
 }
 function show(d) {
   $('error').textContent = '';
   const t = d.top[0];
   $('big').textContent = t.glyph; $('big').classList.remove('empty');
+  $('big').classList.remove('pop'); void $('big').offsetWidth; $('big').classList.add('pop');
   $('roman').textContent = t.roman;
   $('conf').textContent = `${(t.prob*100).toFixed(1)}% confident`;
+  const v = $('verdict'); v.style.display = '';
+  v.className = 'verdict ' + (d.uncertain ? 'warn' : 'ok');
+  v.textContent = d.uncertain ? 'Not sure: would hand this to a human' : 'Confident: answer accepted';
   $('bars').innerHTML = d.top.map(c => `
     <div class="bar"><span class="g">${c.glyph}</span><span class="r">${c.roman}</span>
       <div class="track"><div class="fill" data-w="${(c.prob*100).toFixed(1)}"></div></div>
       <span class="p">${(c.prob*100).toFixed(1)}%</span></div>`).join('');
   requestAnimationFrame(() => document.querySelectorAll('.fill').forEach(f => f.style.width = f.dataset.w + '%'));
-  $('seen').src = d.model_input;
-  $('banner').classList.toggle('show', d.uncertain);
+  $('seen').src = d.model_input; $('sal').src = d.saliency;
+  $('dglyph').textContent = d.uncertain ? '?' : t.glyph;
+  $('dnote').textContent = d.uncertain ? `H = ${d.entropy.toFixed(2)} > ${d.threshold.toFixed(2)}: abstain` : `H = ${d.entropy.toFixed(2)} ≤ ${d.threshold.toFixed(2)}: answer`;
   const frac = x => Math.min(1, x / d.max_entropy) * 100;
   $('needle').style.left = `calc(${frac(d.entropy)}% - 2px)`;
   $('thr').style.left = frac(d.threshold) + '%';
-  $('entval').innerHTML = `H = <b>${d.entropy.toFixed(3)}</b> nats · threshold ${d.threshold.toFixed(3)} · max ln 46 = ${d.max_entropy.toFixed(2)}`;
+  $('entval').innerHTML = `H = <b>${d.entropy.toFixed(3)}</b> nats · abstain above ${d.threshold.toFixed(2)} · maximum possible ln 46 = ${d.max_entropy.toFixed(2)}`;
+  shadeGrid(d.probs, d.probs.indexOf(Math.max(...d.probs)));
 }
+lastW = Math.round(pad.getBoundingClientRect().width);
 resize();
 </script>
 </body>
