@@ -1,0 +1,17 @@
+{
+  "Least squares (PCA-100)": {
+    "train_acc": 0.5674907644217108,
+    "val_acc": 0.5699488491048593,
+    "test_acc": 0.5692753623188406
+  },
+  "Gaussian Naive Bayes (PCA-100)": {
+    "train_acc": 0.6789712986643933,
+    "val_acc": 0.6684143222506393,
+    "test_acc": 0.6820289855072463
+  },
+  "Logistic regression (PCA-100)": {
+    "train_acc": 0.742838874680307,
+    "val_acc": 0.7283887468030691,
+    "test_acc": 0.7344202898550725
+  }
+}

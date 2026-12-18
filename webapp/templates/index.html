@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Akshar · Devanagari Handwriting Recogniser</title>
+<style>
+  :root{
+    --paper:#f6f1e7; --card:#fffdf8; --ink:#1f1b16; --muted:#6f6659; --line:#e4dccd;
+    --accent:#b4441f; --accent-soft:#f3d9cc; --ok:#2f6f4f; --warn:#a1580b; --warn-soft:#fbe9d2;
+    --deva:"Kohinoor Devanagari","Devanagari Sangam MN","Devanagari MT","Noto Sans Devanagari","Mangal",sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);
+       font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  header{max-width:1100px;margin:0 auto;padding:28px 24px 8px;display:flex;align-items:flex-end;
+         justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .brand{display:flex;align-items:baseline;gap:14px}
+  .brand .deva{font-family:var(--deva);font-size:44px;font-weight:600;color:var(--accent);line-height:1}
+  .brand h1{font-size:22px;margin:0;font-weight:650;letter-spacing:-.01em}
+  .brand p{margin:2px 0 0;color:var(--muted);font-size:13.5px}
+  .pill{font-size:12.5px;color:var(--muted);background:var(--card);border:1px solid var(--line);
+        padding:6px 12px;border-radius:999px;white-space:nowrap}
+  .pill b{color:var(--ink)}
+  main{max-width:1100px;margin:0 auto;padding:16px 24px 40px;display:grid;
+       grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+  @media (max-width:860px){main{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+  .card h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 12px;font-weight:600}
+
+  /* drawing */
+  .pad{position:relative;width:100%;aspect-ratio:1;border-radius:12px;overflow:hidden;
+       border:1px solid var(--line);background:#fff;touch-action:none;cursor:crosshair}
+  .pad canvas{position:absolute;inset:0;width:100%;height:100%}
+  .hint{position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#b9b0a2;font-size:13px;pointer-events:none}
+  .controls{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;align-items:center}
+  button,.btn{font:inherit;font-size:14px;border-radius:10px;padding:9px 14px;cursor:pointer;
+       border:1px solid var(--line);background:#fff;color:var(--ink)}
+  button:hover,.btn:hover{border-color:#cfc5b4}
+  button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+  button.primary:hover{background:#000}
+  .slider{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;margin-left:auto}
+  input[type=range]{accent-color:var(--accent);width:90px}
+  input[type=file]{display:none}
+
+  /* results */
+  .hero{display:flex;align-items:center;gap:20px;min-height:140px}
+  .big{font-family:var(--deva);font-size:110px;line-height:1;min-width:130px;text-align:center}
+  .big.empty{color:#d9d0c1}
+  .hero .meta{flex:1}
+  .hero .roman{font-size:22px;font-weight:650}
+  .hero .conf{color:var(--muted)}
+  .truth{margin-top:6px;font-size:13.5px}
+  .truth.right{color:var(--ok)} .truth.wrong{color:var(--accent)}
+  .banner{display:none;margin:14px 0 4px;padding:10px 12px;border-radius:10px;background:var(--warn-soft);
+          color:var(--warn);font-size:13.5px;border:1px solid #f1d3ad}
+  .banner.show{display:block}
+  .error{color:var(--accent);font-size:13.5px;min-height:20px;margin-top:6px}
+  .bars{margin-top:14px;display:grid;gap:8px}
+  .bar{display:grid;grid-template-columns:42px 70px 1fr 52px;align-items:center;gap:10px;font-size:13.5px}
+  .bar .g{font-family:var(--deva);font-size:24px;text-align:center}
+  .bar .r{color:var(--muted)}
+  .track{height:10px;background:#f0e9dc;border-radius:99px;overflow:hidden}
+  .fill{height:100%;background:var(--accent);border-radius:99px;width:0;transition:width .35s ease}
+  .bar:not(:first-child) .fill{background:#d2a493}
+  .bar .p{text-align:right;font-variant-numeric:tabular-nums}
+
+  .row{display:grid;grid-template-columns:auto 1fr;gap:18px;margin-top:20px;align-items:start}
+  .seen img{width:96px;height:96px;image-rendering:pixelated;border-radius:8px;border:1px solid var(--line);background:#000;display:block}
+  .seen .cap,.ent .cap{font-size:12.5px;color:var(--muted);margin-top:6px;max-width:150px}
+  .meter{position:relative;height:12px;border-radius:99px;
+         background:linear-gradient(90deg,#cfe3d6,#f3e3c3 50%,#f0c6b5);margin-top:8px}
+  .needle{position:absolute;top:-4px;width:4px;height:20px;background:var(--ink);border-radius:2px;left:0;transition:left .35s ease}
+  .thr{position:absolute;top:-6px;height:24px;border-left:2px dashed var(--warn)}
+  .ent .val{font-size:13.5px;margin-top:6px}
+
+  .ref{grid-column:1/-1}
+  .glyphs{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px}
+  .glyphs > div{text-align:center;border:1px solid var(--line);border-radius:10px;padding:6px 2px;background:#fff}
+  .glyphs .g{font-family:var(--deva);font-size:26px;line-height:1.2}
+  .glyphs .r{font-size:11px;color:var(--muted)}
+  footer{max-width:1100px;margin:0 auto;padding:0 24px 30px;color:var(--muted);font-size:12.5px}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span class="deva">अक्षर</span>
+    <div>
+      <h1>Devanagari Handwriting Recogniser</h1>
+      <p>Draw one character (36 consonants or 10 digits) and the network reads it.</p>
+    </div>
+  </div>
+  <span class="pill">Model: <b>{{ model_name }}</b>{% if test_acc %} · test accuracy <b>{{ "%.2f"|format(test_acc*100) }}%</b>{% endif %}</span>
+</header>
+
+<main>
+  <section class="card">
+    <h2>Draw here</h2>
+    <div class="pad" id="pad">
+      <canvas id="guide"></canvas>
+      <canvas id="draw"></canvas>
+      <div class="hint" id="hint">Write one character, with its top line (शिरोरेखा)</div>
+    </div>
+    <div class="controls">
+      <button class="primary" id="clear">Clear</button>
+      <label class="btn" for="file">Upload image</label>
+      <input type="file" id="file" accept="image/*">
+      {% if has_test %}<button id="sample">Random test image</button>{% endif %}
+      <span class="slider">Pen <input type="range" id="size" min="10" max="40" value="22"></span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Prediction</h2>
+    <div class="hero">
+      <div class="big empty" id="big">?</div>
+      <div class="meta">
+        <div class="roman" id="roman">Waiting for a character</div>
+        <div class="conf" id="conf">The prediction updates when you lift the pen.</div>
+        <div class="truth" id="truth"></div>
+      </div>
+    </div>
+    <div class="banner" id="banner">⚠️ <b>Not sure.</b> The model's uncertainty (entropy) is above its threshold, so it would pass this one to a human instead of guessing.</div>
+    <div class="error" id="error"></div>
+    <div class="bars" id="bars"></div>
+    <div class="row">
+      <div class="seen">
+        <img id="seen" alt="model input" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">
+        <div class="cap">What the network sees: 32×32 pixels, cropped and centred like the training data</div>
+      </div>
+      <div class="ent">
+        <div class="cap" style="max-width:none">Uncertainty: predictive entropy H = −Σ p·ln p</div>
+        <div class="meter" id="meter"><div class="thr" id="thr"></div><div class="needle" id="needle"></div></div>
+        <div class="val" id="entval">—</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card ref">
+    <h2>The 46 classes</h2>
+    <div class="glyphs">
+      {% for g, r in glyphs %}<div><div class="g">{{ g }}</div><div class="r">{{ r }}</div></div>{% endfor %}
+    </div>
+  </section>
+</main>
+<footer>Deep Learning course project · trained on the Devanagari Handwritten Character Dataset (UCI) · runs locally on your computer</footer>
+
+<script>
+const pad = document.getElementById('pad');
+const draw = document.getElementById('draw'), guide = document.getElementById('guide');
+const ctx = draw.getContext('2d'), gctx = guide.getContext('2d');
+const $ = id => document.getElementById(id);
+let drawing = false, last = null, timer = null, hasInk = false;
+
+function resize() {
+  const r = pad.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  for (const c of [draw, guide]) { c.width = r.width * dpr; c.height = r.height * dpr; }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); gctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  // guide lines (separate canvas: never sent to the model)
+  gctx.clearRect(0, 0, r.width, r.height);
+  gctx.strokeStyle = '#efe7da'; gctx.lineWidth = 1; gctx.setLineDash([6, 6]);
+  for (const f of [0.28, 0.82]) { gctx.beginPath(); gctx.moveTo(16, r.height*f); gctx.lineTo(r.width-16, r.height*f); gctx.stroke(); }
+  clearPad();
+}
+function clearPad() {
+  const r = pad.getBoundingClientRect();
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, r.width, r.height);
+  hasInk = false; $('hint').style.display = '';
+}
+function pos(e) { const r = draw.getBoundingClientRect(); return {x: e.clientX - r.left, y: e.clientY - r.top}; }
+function stroke(a, b) {
+  const w = +$('size').value * pad.getBoundingClientRect().width / 420;
+  ctx.strokeStyle = '#1f1b16'; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+}
+draw.addEventListener('pointerdown', e => {
+  drawing = true; last = pos(e); draw.setPointerCapture(e.pointerId);
+  stroke(last, {x: last.x + 0.1, y: last.y + 0.1}); hasInk = true; $('hint').style.display = 'none';
+  clearTimeout(timer);
+});
+draw.addEventListener('pointermove', e => { if (!drawing) return; const p = pos(e); stroke(last, p); last = p; });
+const end = () => { if (!drawing) return; drawing = false; clearTimeout(timer); timer = setTimeout(predictCanvas, 350); };
+draw.addEventListener('pointerup', end); draw.addEventListener('pointerleave', end);
+
+$('clear').onclick = () => { clearPad(); resetResult(); };
+window.addEventListener('resize', resize);
+
+function predictCanvas() { if (hasInk) send(draw.toDataURL('image/png')); }
+$('file').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => { clearPad(); $('hint').style.display = 'none';
+    const img = new Image(); img.onload = () => {
+      const r = pad.getBoundingClientRect(), s = Math.min(r.width / img.width, r.height / img.height);
+      ctx.drawImage(img, (r.width - img.width*s)/2, (r.height - img.height*s)/2, img.width*s, img.height*s);
+    }; img.src = rd.result; send(rd.result); };
+  rd.readAsDataURL(f); e.target.value = '';
+};
+if ($('sample')) $('sample').onclick = async () => {
+  clearPad(); $('hint').style.display = 'none';
+  const res = await fetch('/sample'); const d = await res.json();
+  if (!res.ok) return showError(d.error);
+  show(d);
+  const ok = d.top[0].roman === d.true_roman;
+  $('truth').className = 'truth ' + (ok ? 'right' : 'wrong');
+  $('truth').innerHTML = `True label: <span style="font-family:var(--deva);font-size:18px">${d.true_glyph}</span> (${d.true_roman}) · ${ok ? 'correct ✓' : 'wrong ✗'} · test image #${d.index}`;
+};
+
+async function send(dataUrl) {
+  try {
+    const res = await fetch('/predict', {method: 'POST', headers: {'Content-Type': 'application/json'},
+                                         body: JSON.stringify({image: dataUrl})});
+    const d = await res.json();
+    if (!res.ok) return showError(d.error);
+    $('truth').textContent = ''; show(d);
+  } catch (err) { showError('Could not reach the server. Is app.py still running?'); }
+}
+function showError(msg) { $('error').textContent = msg; }
+function resetResult() {
+  $('big').textContent = '?'; $('big').classList.add('empty');
+  $('roman').textContent = 'Waiting for a character';
+  $('conf').textContent = 'The prediction updates when you lift the pen.';
+  $('bars').innerHTML = ''; $('truth').textContent = ''; $('error').textContent = '';
+  $('banner').classList.remove('show'); $('entval').textContent = '—'; $('needle').style.left = '0';
+  $('seen').src = 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
+}
+function show(d) {
+  $('error').textContent = '';
+  const t = d.top[0];
+  $('big').textContent = t.glyph; $('big').classList.remove('empty');
+  $('roman').textContent = t.roman;
+  $('conf').textContent = `${(t.prob*100).toFixed(1)}% confident`;
+  $('bars').innerHTML = d.top.map(c => `
+    <div class="bar"><span class="g">${c.glyph}</span><span class="r">${c.roman}</span>
+      <div class="track"><div class="fill" data-w="${(c.prob*100).toFixed(1)}"></div></div>
+      <span class="p">${(c.prob*100).toFixed(1)}%</span></div>`).join('');
+  requestAnimationFrame(() => document.querySelectorAll('.fill').forEach(f => f.style.width = f.dataset.w + '%'));
+  $('seen').src = d.model_input;
+  $('banner').classList.toggle('show', d.uncertain);
+  const frac = x => Math.min(1, x / d.max_entropy) * 100;
+  $('needle').style.left = `calc(${frac(d.entropy)}% - 2px)`;
+  $('thr').style.left = frac(d.threshold) + '%';
+  $('entval').innerHTML = `H = <b>${d.entropy.toFixed(3)}</b> nats · threshold ${d.threshold.toFixed(3)} · max ln 46 = ${d.max_entropy.toFixed(2)}`;
+}
+resize();
+</script>
+</body>
+</html>
