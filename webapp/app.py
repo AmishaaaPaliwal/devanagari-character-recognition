@@ -11,11 +11,18 @@ import os
 import sys
 from pathlib import Path
 
+# One thread only: free hosts give a fraction of a CPU, and PyTorch's default of one thread
+# per host core makes requests stall. Must be set before torch is imported.
+for _v in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
+    os.environ.setdefault(_v, "1")
+
 import numpy as np
 import torch
 import torch.nn.functional as F
 from flask import Flask, jsonify, render_template, request
 from PIL import Image
+
+torch.set_num_threads(1)
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -128,6 +135,12 @@ def classify(img32: np.ndarray, k=5):
         model_input=png_data_url(img32),
         saliency=saliency_overlay(x, img32, int(top[0])),
     )
+
+
+try:                                    # warm-up: the first forward/backward pass is the slow one
+    classify(np.zeros((32, 32), np.uint8))
+except Exception as exc:                # never block start-up because of a warm-up problem
+    print("warm-up skipped:", exc)
 
 
 def decode_image(data_url: str) -> np.ndarray:

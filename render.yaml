@@ -5,7 +5,11 @@ services:
     runtime: python
     plan: free
     buildCommand: pip install -r requirements-deploy.txt
-    startCommand: gunicorn --bind 0.0.0.0:$PORT --workers 1 --timeout 120 webapp.app:app
+    startCommand: gunicorn --bind 0.0.0.0:$PORT --workers 1 --timeout 300 webapp.app:app
     envVars:
       - key: PYTHON_VERSION
         value: 3.11.9
+      - key: OMP_NUM_THREADS
+        value: "1"
+      - key: MKL_NUM_THREADS
+        value: "1"
