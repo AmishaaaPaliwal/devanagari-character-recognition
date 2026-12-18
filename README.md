@@ -3,7 +3,7 @@
 
 A deep learning course project. We classify 32×32 images of handwritten Devanagari characters (36 consonants + 10 digits = **46 classes**) and climb a ladder of seven models, from least squares to a residual network. Seven controlled ablations show *why* each design choice matters, and a web demo lets you draw a character and see the prediction with an uncertainty estimate.
 
-Built as a Deep Learning course project at LNMIIT Jaipur · **Author:** Amisha Paliwal ·  **Live demo:** _add link after deploying_
+Built as a Deep Learning course project at LNMIIT Jaipur · **Author:** Amisha Paliwal ·  **Live demo:** https://devanagari-character-recognition.onrender.com/
 
 ## Results at a glance
 
